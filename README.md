@@ -46,6 +46,22 @@ Eigene Filme, die du veröffentlichen darfst, legst du als MP4 in einen Ordner `
 
 Mit `"wetterOrt": null` fragt das Loft kein echtes Wetter mehr ab. Sonst holt es die aktuelle Lage für den eingetragenen Ort bei [Open-Meteo](https://open-meteo.com).
 
+## Mit der VR-Brille
+
+Das Loft läuft im Browser der Meta Quest, ohne App und ohne Installation:
+
+1. In der Brille den Browser öffnen und die Adresse des Lofts eingeben. Sie muss mit `https://` anfangen, bei GitHub Pages ist das so.
+2. **Mit der VR-Brille eintreten** drücken und erlauben, wenn der Browser fragt. Der Knopf erscheint nur, wenn eine Brille da ist.
+
+| Was | Controller | Hände |
+| --- | --- | --- |
+| Hingehen | auf den Boden zeigen, Trigger drücken und loslassen | zeigen und Finger zusammenkneifen |
+| Gehen und Drehen | linker Stick, rechter Stick | |
+| Nächste Platte, Kamin, Licht, Hinsetzen | auf das Ding zeigen und Trigger | zeigen und kneifen |
+| Tafel mit allem | Taste A, B, X oder Y | nach oben in die Luft kneifen |
+
+Filme vom Gerät wählst du im Browser aus, bevor du in VR eintrittst, dann laufen sie auf dem Fernseher weiter. Webseiten und YouTube kann der Browser in VR nicht im Raum zeigen, die Bank am See gibt es nur ohne Brille. Am Rechner geht es auch mit einer Brille, die per Kabel oder Funk verbunden ist.
+
 ## Bedienung
 
 Ziehen dreht, Mausrad oder zwei Finger zoomen. Antippen geht bei Jukebox, Kamin, Lampen, Sofa, Fernseher, Schreibtisch, Bild, Balkontür und vom Balkon aus bei der Bank.

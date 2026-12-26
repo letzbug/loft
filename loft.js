@@ -84,7 +84,8 @@ export class Loft {
   }
 
   async build(geo, img) {
-    const R = this.R = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', alpha: true, premultipliedAlpha: true, stencil: false, depth: false }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.toneMapping = THREE.NoToneMapping; R.autoClear = false;
+    let context = null; if (navigator.xr && !window.claude) try { context = this.canvas.getContext('webgl2', { alpha: true, depth: false, stencil: false, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' }); const g = context.getContextAttributes.bind(context); context.getContextAttributes = () => ({ ...g(), antialias: true, depth: true }); } catch { context = null; }   // die Brille braucht Tiefe und glatte Kanten, die Leinwand nicht
+    const R = this.R = new THREE.WebGLRenderer({ canvas: this.canvas, context, antialias: false, powerPreference: 'high-performance', alpha: true, premultipliedAlpha: true, stencil: false, depth: false }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.toneMapping = THREE.NoToneMapping; R.autoClear = false;
     const scene = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(45, 1, .06, 4000);
     const an = Math.min(8, R.capabilities.getMaxAnisotropy()), tex = (i, srgb, wrap = true, a = an) => { const t = new THREE.Texture(i); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = a; t.needsUpdate = true; return t; }; this.tex = tex;
     const T = {}; for (const k in img) if (!/^(raum|ding|env|w)(_|pano|bank)/.test(k)) T[k] = tex(img[k], !k.endsWith('_r') && k !== 'neon', !['teppich', 'deko', 'neon'].includes(k));
@@ -210,6 +211,7 @@ void main(){ vec2 c=vUv-.5; vec3 s=texture2D(t,vUv).rgb; vec4 d=texture2D(tDof,v
   }
   pass(m, to) { this.fs.material = m; this.R.setRenderTarget(to || null); this.R.render(this.fsS, this.fsC); }
   resize() {
+    if (this.R.xr.isPresenting) return;
     const e = this.canvas.parentElement, w = Math.max(200, e.clientWidth), h = Math.max(200, e.clientHeight), cap = this.mobile ? 2 : 1.75, dpr = Math.min(cap, devicePixelRatio || 1) * this.scale, W = Math.round(w * dpr), H = Math.round(h * dpr); if (this.W === W && this.H === H) return; this.W = W; this.H = H; this.R.setSize(W, H, false); const Q = this.Q, s = (t, k) => t.setSize(Math.max(2, Math.ceil(W / k)), Math.max(2, Math.ceil(H / k))); s(Q.main, 1); s(Q.half, 2); s(Q.dof, 2); s(Q.vol, 3); s(Q.vol2, 3); Q.b.forEach((t, i) => s(t, 2 ** (i + 2))); Q.u.forEach((t, i) => s(t, 2 ** (i + 2))); this.pu.res.value.set(W, H); this.cam.aspect = w / h; this.du && (this.du.uPx.value = H); this.mHalf.uniforms.px.value.set(1 / W, 1 / H); this.mDof.uniforms.px.value.set(2 / W, 2 / H); this.mDof.uniforms.R.value = H / 2 * .021;
     if (this.view) this.lens();
   }
@@ -243,12 +245,17 @@ void main(){ vec2 c=vUv-.5; vec3 s=texture2D(t,vUv).rgb; vec4 d=texture2D(tDof,v
   tap(x, y) { const h = this.pick(x, y); if (h && this.onPick) this.onPick(h.k); }
   keep() { const p = this.view.p, aussen = p.z < -4.3; p.set(clamp(p.x, aussen ? -2.2 : -5.75, aussen ? 2.2 : 5.75), clamp(p.y, .16, 5.2), clamp(p.z, -6, 4.35)); if (!aussen && p.z < -3.95) p.z = -3.95; if (p.z > 2.05 && p.x < 1.4) p.y = p.y > 2.8 ? Math.max(3.1, p.y) : Math.min(2.6, p.y); if (p.x > 5.1 && p.z < -1 && p.z > -3.2) p.x = 5.1; }
 
-  /* ---- ein Bild ---- */
-  frame(dt, S) {
-    dt = Math.min(dt, .05); this.time += dt; this.clock += dt; U.uT.value = this.time; this.licht(dt); this.uPx.value = this.lichtM.uniforms.uPx.value = this.nu.uPx.value = this.H;
+  /* ---- Zeit, Licht und Jukebox, unabhängig von der Kamera ---- */
+  uebrig(dt, S) {
+    this.time += dt; this.clock += dt; U.uT.value = this.time; this.licht(dt);
     /* Platte: hinlegen, drehen */
     const P = this.platte, X0 = 1.98 - .30; if (this.wechsel < 1) { const v = this.wechsel; this.wechsel = Math.min(1, v + dt / 3.4); const k = this.wechsel; if (v < .30 && k >= .30 && this.neuLabel) this.label(...this.neuLabel); const x = k < .30 ? mix(2.28, X0, ease(k / .30)) : mix(X0, 2.28, ease((k - .30) / .5 > 1 ? 1 : (k - .30) / .5)), y = 1.17 + Math.sin(clamp(k / .8, 0, 1) * Math.PI * 2) ** 2 * .012; P.position.x = x; P.position.y = y; this.arm.rotation.x = mix(.55, 0, smooth(k, .84, 1)); } else { this.arm.rotation.x += ((S.spielt ? 0 : .55) - this.arm.rotation.x) * (1 - Math.exp(-dt * 5)); }
     this.wagen.position.x = P.position.x; this.dreh += ((S.spielt && this.wechsel > .8 ? 1 : 0) - this.dreh) * (1 - Math.exp(-dt * 2.2)); P.rotation.x -= this.dreh * dt * 45 / 60 * 2 * Math.PI; for (let i = 0; i < 20; i++) { const z = S.spielt ? .10 + .5 * Math.max(0, Math.sin(this.time * 2.4 - (i % 10) * .62 + (i > 9 ? 1.4 : 0))) ** 3 : .12; this.ta[i] += (z * this.juke + (S.taste === i ? 1.6 : 0) - this.ta[i]) * (1 - Math.exp(-dt * 9)); }
+  }
+
+  /* ---- ein Bild ---- */
+  frame(dt, S) {
+    dt = Math.min(dt, .05); this.uebrig(dt, S); this.uPx.value = this.lichtM.uniforms.uPx.value = this.nu.uPx.value = this.H;
     if (this.bl) { const b = this.bl; b.k += dt / .9; if (b.k >= .5 && b.fn) { b.fn(); b.fn = null; } this.fade.value = b.k < .5 ? 1 - ease(b.k * 2) : ease(Math.min(1, b.k * 2 - 1)); if (b.k >= 1) { this.bl = null; b.ok(); } }
     const V = this.view; if (this.goal) { const g = this.goal; g.k = Math.min(1, g.k + dt / g.dur); const k = g.k < .5 ? 4 * g.k ** 3 : 1 - (-2 * g.k + 2) ** 3 / 2; V.p.lerpVectors(g.p0, g.p, k); V.t.lerpVectors(g.t0, g.t, k); V.f = mix(g.f0, g.f, k); if (g.k >= 1) { this.goal = null; this.sitz(g.n); this.onSit && this.onSit(this.seat ? g.n : null); } this.lens(); }
     else if (this.film && S.started && !this.bank) { const D = this.calm ? 20 : 11; this.filmT = (this.filmT || 0) + dt; if (this.filmT > D) { this.filmT = 0; this.shot = (this.shot + 1) % FILM.length; } const n = FILM[this.shot], q = this.shotAt(n, this.calm ? .5 : this.filmT / D); V.p.copy(q.p); V.t.copy(q.t); if (V.f !== q.f || this.cur !== n) { V.f = q.f; this.lens(); this.cur = n; } }
