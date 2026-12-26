@@ -1,0 +1,11 @@
+{
+  "spotifyClientId": "",
+  "seiten": [
+    { "titel": "Frank G’s Saloon", "kurz": "S", "adresse": "" },
+    { "titel": "Haus auf der Insel", "kurz": "H", "adresse": "" },
+    { "titel": "Atelier-Büro", "kurz": "B", "adresse": "" }
+  ],
+  "youtube": [],
+  "filme": [],
+  "wetterOrt": { "name": "Luxemburg", "breite": 49.61, "laenge": 6.13 }
+}
