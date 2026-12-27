@@ -83,7 +83,7 @@ Ziehen dreht, Mausrad oder zwei Finger zoomen. Antippen geht bei Jukebox, Kamin,
 - `spotify.js`: Anmeldung und Lautsprecher
 - `schirme.js`: Fernseher und Monitor
 - `bild/`, `licht/`, `sicht/`: Oberflächen, berechnetes Licht, Aussicht
-- `ton/`: die vier Hausplatten
+- `ton/`: die fünf Hausplatten
 - `bibliothek/`, `schrift/`: three.js und Schriften, lokal
 
 ## Quellen

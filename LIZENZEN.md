@@ -10,6 +10,8 @@
 | Clair de lune | Claude Debussy | Keith OHara |
 | Gymnopédie Nr. 1 | Erik Satie | Evin Robertson |
 
+„Wind Me Up Again“ ist die B-Seite dazu: Frank G, mit Suno gemacht, Text von Claude.
+
 „Staub & Messing“, das Loft, die Jukebox „Orbit 45“ und die Landschaft hat Claude für Frank G gebaut.
 
 **Technik:** three.js r170, MIT.

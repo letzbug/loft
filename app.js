@@ -16,7 +16,7 @@ const tv = new Schirm('tv', 86, loft, ton, $('tief')), mon = new Schirm('monitor
 let tt; function sag(t, ms = 3600) { $('sag').textContent = t; $('sag').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('sag').classList.remove('on'), ms); if (vr?.an) vr.sag(t, ms); }
 
 /* ================= Jukebox ================= */
-const HAUS = [{ id: 'staub', titel: 'Staub & Messing', sub: 'aus Frank G’s Saloon' }, { id: 'entertainer', titel: 'The Entertainer', sub: 'Scott Joplin, 1902' }, { id: 'clair', titel: 'Clair de lune', sub: 'Claude Debussy, 1905' }, { id: 'gymno', titel: 'Gymnopédie Nr. 1', sub: 'Erik Satie, 1888' }], VORLAUF = 3.3, blobs = {};
+const HAUS = [{ id: 'staub', titel: 'Staub & Messing', sub: 'aus Frank G’s Saloon' }, { id: 'wind', titel: 'Wind Me Up Again', sub: 'Frank G · die B-Seite' }, { id: 'entertainer', titel: 'The Entertainer', sub: 'Scott Joplin, 1902' }, { id: 'clair', titel: 'Clair de lune', sub: 'Claude Debussy, 1905' }, { id: 'gymno', titel: 'Gymnopédie Nr. 1', sub: 'Erik Satie, 1888' }], VORLAUF = 3.3, blobs = {};
 const M = { q: null, i: 0, titel: 'Orbit 45', sub: 'Wähl eine Platte', link: null, cover: null, pos: 0, dauer: 0, t: 0, nr: 0, kontext: null };
 let sp = null; const ein = new Einbett($('einbett')), cn = imClaude ? new Verbindung() : null;
 const FARBEN = ['#d8432c', '#2f8f8b', '#c98a1b', '#7b3f6e', '#2f5fa8']; const farbe = s => FARBEN[[...s].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % FARBEN.length];
