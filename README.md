@@ -46,6 +46,17 @@ Eigene Filme, die du veröffentlichen darfst, legst du als MP4 in einen Ordner `
 
 Mit `"wetterOrt": null` fragt das Loft kein echtes Wetter mehr ab. Sonst holt es die aktuelle Lage für den eingetragenen Ort bei [Open-Meteo](https://open-meteo.com).
 
+## iPad und Handy als Fenster in den Raum
+
+Auf dem iPad, iPhone oder Android-Gerät gibt es den Knopf **Schwenken**, auf der Startseite heißt er **Eintreten und schwenken**. Danach schaust du dorthin, wohin du das Gerät hältst: nach rechts, links, oben, unten oder einmal ganz herum.
+
+1. Beim ersten Mal fragt Safari, ob die Seite Bewegung und Ausrichtung lesen darf. Tippe auf **Erlauben**. Die Adresse muss mit `https://` anfangen.
+2. Das Bild, das du beim Start siehst, bleibt vor dir, egal wie schräg du das Gerät gerade hältst.
+3. Mit einem Finger ziehst du den Raum weiter, ohne dich selbst zu drehen. Zwei Finger auseinander: ein paar Schritte vorwärts.
+4. Über **Umsehen** springst du an einen anderen Ort und schwenkst dort weiter. Noch einmal **Schwenken** beendet es.
+
+Am ruhigsten ist das Bild, wenn du am Gerät die Ausrichtungssperre einschaltest. Der Knopf erscheint nur auf Geräten mit Lagesensor.
+
 ## Mit der VR-Brille
 
 Das Loft läuft im Browser der Meta Quest, ohne App und ohne Installation:

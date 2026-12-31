@@ -4,6 +4,7 @@ import { Ton } from './ton.js';
 import { Schirm, youtube } from './schirme.js';
 import { Spotify, Einbett, zerleg, ARTEN } from './spotify.js';
 import { Verbindung, fehlertext } from './connector.js';
+import { Fenster } from './fenster.js';
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms));
 const mach = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
@@ -170,7 +171,7 @@ function loop(now) {
   takt = now; const dt = (now - last) / 1000; last = now; loft.hz = set.uhr === 'echt' ? stunde() : set.uhr; loft.juke = 1; S.started = started; tv.frame(now, loft.tvC); mon.frame(now, loft.moC); loft.frame(dt, S); hover(now); klangraum(now); if (now - (loop.f || 0) > 250) { loop.f = now; fortschritt(); }
   /* Finger und Maus durchlassen, wo beim Sitzen eine echte Webseite läuft */
   const q = s?.ecken && !loft.goal && !tafel ? `path(evenodd,"M0 0H${innerWidth}V${innerHeight}H0ZM${s.ecken.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}Z")` : ''; if (q !== loch) { loch = q; $('fang').style.clipPath = q; }
-  document.body.classList.toggle('quiet', started && !tafel && now - lastMove > 4200 && (loft.film || !!loft.seat || loft.bank) && !(s && s.art === 'start'));
+  document.body.classList.toggle('quiet', started && !tafel && now - lastMove > 4200 && (loft.film || !!loft.seat || loft.bank || !!loft.fenster?.an) && !(s && s.art === 'start'));
   if (dt < .2 && !s?.kasten) { fps.push(dt); if (fps.length >= 50) { const a = fps.sort((x, y) => x - y)[25]; fps = []; if (a > 1 / 38) { if (++slow > 1 && loft.scale > .5) { loft.scale = Math.max(.5, loft.scale * .82); loft.resize(); slow = 0; loop.down = now; } } else { slow = 0; if (a < 1 / 55 && loft.scale < 1 && now - (loop.down || 0) > 25000) { loft.scale = Math.min(1, loft.scale * 1.12); loft.resize(); loop.down = now; } } } }
 }
 $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); sag('Der Grafikkarte wurde es zu viel. Lade die Seite bitte neu.', 60000); });
@@ -187,9 +188,28 @@ const vrTat = {
   kamin: () => feuer(!set.feuer), lampen: () => lampen(!set.lampen),
   tipps() { const film = s => s.vid ? (s.vid.paused ? 'Film ab' : 'Film anhalten') : 'Film'; return { jukebox: 'Nächste Platte', kamin: set.feuer ? 'Kamin aus' : 'Kamin an', neon: 'Licht', licht: 'Licht', sofa: 'Hinsetzen', arbeitsplatz: 'An den Schreibtisch', tv: film(tv), monitor: film(mon) }; },
   ding(k) { if (k === 'jukebox') M.q ? weiter() : haus(0); else if (k === 'kamin') feuer(!set.feuer); else if (k === 'licht' || k === 'neon') lampen(!set.lampen); else if (k === 'sofa') vr.platz('sofa'); else if (k === 'arbeitsplatz') vr.platz('schreibtisch'); else this.film(k === 'tv' ? tv : mon); } };
-async function brille() { if (!vr) return; const los = vr.start(); if (!started) $('los').onclick(); if (tafel) zu(); try { await los; } catch (e) { console.warn(e); sag(e?.name === 'NotAllowedError' ? 'Die Brille hat den Start nicht erlaubt.' : 'VR lässt sich hier gerade nicht starten.', 6000); } }
+async function brille() { if (!vr) return; if (loft.fenster?.an) schwenkenAus(); const los = vr.start(); if (!started) $('los').onclick(); if (tafel) zu(); try { await los; } catch (e) { console.warn(e); sag(e?.name === 'NotAllowedError' ? 'Die Brille hat den Start nicht erlaubt.' : 'VR lässt sich hier gerade nicht starten.', 6000); } }
 for (const b of ['b-vr', 'los-vr']) $(b).onclick = brille;
 async function brilleSuchen() { if (imClaude || !navigator.xr) return; try { const { Vr, vrGeht } = await import('./vr.js'), pruef = async () => { const geht = await vrGeht(); if (geht && !vr) window.vr = vr = new Vr(loft, vrTat); $('b-vr').hidden = $('los-vr').hidden = !geht; }; await pruef(); navigator.xr.addEventListener?.('devicechange', pruef); } catch (e) { console.warn(e); } }
+
+/* ================= Tablet und Handy als Fenster in den Raum ================= */
+const GERAET = Math.min(screen.width, screen.height) < 600 ? 'Handy' : 'Tablet'; let erlaubt = null;   // in der Claude-Fassung fragt zuerst Claude, dann der Browser
+const schwenkZeigen = an => { $('b-schwenk').hidden = $('los-schwenk').hidden = !an; };
+function schwenkenAus() { loft.fenster.stopp(); $('b-schwenk').setAttribute('aria-pressed', false); }
+async function schwenken() {
+  const F = loft.fenster; if (F.an) { schwenkenAus(); return sag('Das Bild bleibt jetzt wieder stehen.'); }
+  if (erlaubt && erlaubt.stand !== 'granted') { try { sessionStorage.setItem('loft.schwenk', '1'); } catch { /* egal */ } try { await erlaubt.p.request(['motion']); erlaubt.stand = await erlaubt.p.state('motion'); } catch (e) { console.warn(e); } if (erlaubt.stand !== 'granted') return sag('Claude darf die Lage des Geräts nicht lesen. Das lässt sich im Menü der Seite unter Berechtigungen ändern.', 7000); }
+  const los = F.start(), neu = !started; if (neu) $('los').onclick(); if (tafel) zu();
+  try { await los; } catch (e) { console.warn(e); return sag(e?.name === 'NotAllowedError' ? 'Der Browser hat die Bewegung nicht freigegeben. Lade die Seite neu und tippe auf „Erlauben“.' : `Dieses ${GERAET} meldet hier keine Bewegung.`, 7000); }
+  if (neu && loft.film) loft.cut('jukebox', .5); if (loft.film) { loft.film = false; loft.onView(); } $('b-schwenk').setAttribute('aria-pressed', true); sag(`Schwenk das ${GERAET}: Wohin du es hältst, dahin schaust du. Zieh zwei Finger auseinander, um ein paar Schritte zu gehen.`, 8000);
+}
+$('b-schwenk').onclick = $('los-schwenk').onclick = schwenken;
+async function schwenkSuchen() {
+  loft.fenster = new Fenster(loft); if (!('DeviceOrientationEvent' in window) || !isSecureContext || !(navigator.maxTouchPoints > 0)) return;
+  if (window.claude) { try { const p = await window.claude.use('permissions'), stand = p && await p.state('motion'); if (!p || stand === 'unavailable') return; erlaubt = { p, stand }; schwenkZeigen(true); if (stand === 'granted' && sessionStorage.getItem('loft.schwenk')) { sessionStorage.removeItem('loft.schwenk'); $('ladetext').textContent = 'Erlaubt. Tippe noch einmal auf „Eintreten und schwenken“.'; } } catch (e) { console.warn(e); } return; }
+  if (DeviceOrientationEvent.requestPermission) return schwenkZeigen(true);   // iPad und iPhone
+  addEventListener('deviceorientation', function da(e) { if (e.beta == null) return; removeEventListener('deviceorientation', da); schwenkZeigen(true); });   // andere Geräte: erst wenn wirklich ein Sensor antwortet
+}
 
 /* ================= Start ================= */
 const SPRUCH = ['Der Kamin wird angeheizt.', 'Die Jukebox bekommt Strom.', 'Der See wird glatt gezogen.', 'Noch schnell die Kissen aufschütteln.']; let spruch = 0; function laden(k) { $('rille').setAttribute('stroke-dasharray', `${Math.round(clamp(k, 0, 1) * 100)} 100`); const s = Math.min(3, Math.floor(k * 4)); if (s !== spruch) $('ladetext').textContent = SPRUCH[spruch = s]; }
@@ -198,7 +218,7 @@ async function boot() {
   if (set.wetter === 'echt' && (imClaude || !conf.wetterOrt)) set.wetter = 'klar'; if (imClaude) cn.bereit().then(da => { if (da && store.get('loft.connector', false)) cnVerbinde(true); streifen(); }); if (!imClaude) { sp = neuSpotify(conf.spotifyClientId || eigen.clientId); const h = await sp.heimkehr(); if (h && h !== 'an') setTimeout(() => sag(h === 'abgelehnt' ? 'Spotify wurde nicht verbunden.' : 'Die Anmeldung bei Spotify hat nicht geklappt. Prüf Client ID und Redirect URI.', 8000), 1500); else if (h === 'an') setTimeout(() => sag('Spotify ist verbunden.', 5000), 1500); }
   loft.jz = set.jahr === 'echt' ? saison() : set.jahr; loft.h = loft.hz = set.uhr === 'echt' ? stunde() : set.uhr; loft.fz = loft.feuer = set.feuer ? 1 : 0; loft.lz = loft.lampen = set.lampen ? 1 : 0; ton.zu.feuer = set.feuer ? 1 : 0; Object.assign(ton.v, { juke: set.juke, schirm: set.schirm, natur: set.natur });
   await loft.load(); laden(1); tv.bau(); mon.bau(); felder(); const b = store.get('loft.foto', null); if (b) foto(b, false); else plakat(); titel({}); spielt(true); spielt(false); wettern(); if (set.wetter === 'echt') { echtesWetter(); setInterval(echtesWetter, 9e5); }
-  $('c').classList.add('on'); $('los').disabled = false; $('los').classList.add('bereit'); $('ladetext').textContent = 'Am besten mit Ton.'; requestAnimationFrame(loop); brilleSuchen();
+  $('c').classList.add('on'); $('los').disabled = false; $('los').classList.add('bereit'); $('ladetext').textContent = 'Am besten mit Ton.'; requestAnimationFrame(loop); brilleSuchen(); schwenkSuchen();
 }
 $('los').onclick = async () => { if (started) return; started = true; ton.open(); $('entry').classList.add('gone'); setTimeout(() => { $('entry').hidden = true; }, 700); document.body.classList.add('started'); lastMove = performance.now(); if (dran?.spielt) cnLied(dran); else haus(store.get('loft.platte', 0) % HAUS.length || 0); };
 Object.assign(window, { loft, ton, tv, mon });   // zum Ausprobieren in der Konsole
